@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Hotel - Sistema de Gestión</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Importamos Chart.js para las gráficas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #0B1120; color: #94A3B8; font-family: 'Inter', sans-serif; }
+        .bg-panel { background-color: #111827; }
+        .border-panel { border-color: #1F2937; }
+        .text-gold { color: #F59E0B; }
+        .bg-gold { background-color: #F59E0B; }
+        .hover-card:hover { transform: translateY(-2px); transition: all 0.2s ease; border-color: #374151; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.5; cursor: pointer; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="w-64 bg-panel border-r border-panel flex flex-col justify-between">
+        <div>
+            <div class="p-6 flex items-center gap-3">
+                <div class="w-8 h-8 rounded bg-gold flex items-center justify-center text-black">
+                    <i class="fa-solid fa-hotel"></i>
+                </div>
+                <div>
+                    <h1 class="text-white font-bold text-sm">Grand Hotel</h1>
+                    <p class="text-xs text-gray-500">Sistema de Gestión</p>
+                </div>
+            </div>
+            <nav class="px-4 mt-6 space-y-1">
+                <p class="text-xs font-bold text-gray-500 mb-2 uppercase tracking-wider">Principal</p>
+                <a href="#" id="nav-dashboard" onclick="showSection('dashboard')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400">
+                    <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+                </a>
+
+                <p class="text-xs font-bold text-gray-500 mt-6 mb-2 uppercase tracking-wider">Operaciones</p>
+                <a href="#" id="nav-reservaciones" onclick="showSection('reservaciones')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400">
+                    <i class="fa-solid fa-calendar-check w-5"></i> Reservaciones
+                </a>
+                <a href="#" id="nav-habitaciones" onclick="showSection('habitaciones')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400">
+                    <i class="fa-solid fa-bed w-5"></i> Habitaciones
+                </a>
+                <a href="#" id="nav-historial" onclick="showSection('historial')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400">
+                    <i class="fa-solid fa-clock-rotate-left w-5"></i> Historial
+                </a>
+
+                <!-- Sección exclusiva para Gerentes y Administradores -->
+                <p id="label-admin" class="text-xs font-bold text-gray-500 mt-6 mb-2 uppercase tracking-wider hidden">Administración</p>
+                <a href="#" id="nav-empresas" onclick="showSection('empresas')" class="nav-item req-gerente flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400 hidden">
+                    <i class="fa-solid fa-building w-5"></i> Empresas
+                </a>
+                <a href="#" id="nav-facturacion" onclick="showSection('facturacion')" class="nav-item req-gerente flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400 hidden">
+                    <i class="fa-solid fa-file-invoice-dollar w-5"></i> Facturación
+                </a>
+            </nav>
+        </div>
+        
+        <div class="p-4 border-t border-panel flex flex-col gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-white text-xs" id="user-initial">A</div>
+                <div>
+                    <p class="text-white text-sm" id="user-name">Usuario</p>
+                    <p class="text-xs text-gray-500" id="user-role">Rol</p>
+                </div>
+            </div>
+            <button onclick="cerrarSesion()" class="text-left text-red-400 hover:text-red-600 text-sm font-medium transition-colors">
+                <i class="fa-solid fa-right-from-bracket mr-2"></i>Cerrar Sesión
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-8">
+        
+        <!-- DASHBOARD -->
+        <section id="sec-dashboard">
+            <header class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-2xl text-white font-bold">Resumen Operativo</h2>
+                    <p class="text-sm">Métricas en tiempo real</p>
+                </div>
+                <button onclick="abrirModal()" class="bg-gold text-black px-4 py-2 rounded-lg font-semibold hover:bg-yellow-400 transition-colors text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Nueva Reserva
+                </button>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 uppercase">Clientes</p>
+                    <h3 id="dash-clientes" class="text-3xl text-white font-bold">0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 uppercase">Empresas</p>
+                    <h3 id="dash-empresas" class="text-3xl text-white font-bold">0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 uppercase">Facturas</p>
+                    <h3 id="dash-facturas" class="text-3xl text-white font-bold">0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 uppercase">Ingresos</p>
+                    <h3 id="dash-ingresos" class="text-3xl text-white font-bold">$0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 mb-1 uppercase">Habitaciones Totales</p>
+                    <h3 class="text-3xl text-white font-bold" id="dash-total">0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 mb-1 uppercase text-green-400">Disponibles</p>
+                    <h3 class="text-3xl text-white font-bold" id="dash-disp">0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 mb-1 uppercase text-red-400">Ocupadas</p>
+                    <h3 class="text-3xl text-white font-bold" id="dash-ocup">0</h3>
+                </div>
+            </div>
+
+            <!-- SECCIÓN DE GRÁFICAS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-panel border border-panel p-5 rounded-xl">
+                    <h5 class="text-white text-sm font-bold mb-4"><i class="fa-solid fa-chart-pie mr-2 text-gold"></i>Estado de Habitaciones</h5>
+                    <div class="relative h-64 w-full flex justify-center">
+                        <canvas id="chartOcupacion"></canvas>
+                    </div>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl">
+                    <h5 class="text-white text-sm font-bold mb-4"><i class="fa-solid fa-chart-line mr-2 text-green-400"></i>Flujo de Ingresos</h5>
+                    <div class="relative h-64 w-full flex justify-center">
+                        <canvas id="chartIngresos"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESERVACIONES -->
+        <section id="sec-reservaciones" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl text-white font-bold">Reservas Activas</h2>
+            </div>
+            <div class="bg-panel border border-panel rounded-xl overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800 text-xs text-gray-400 uppercase">
+                        <tr>
+                            <th class="px-6 py-3">Huésped</th>
+                            <th class="px-6 py-3">Habitación</th>
+                            <th class="px-6 py-3">Entrada</th>
+                            <th class="px-6 py-3 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-reservas-body" class="text-sm text-gray-300">
+                        <!-- Llenado dinámico -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- HABITACIONES -->
+        <section id="sec-habitaciones" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl text-white font-bold">Habitaciones</h2>
+                <button onclick="crearHabitacion()" class="bg-gold text-black px-4 py-2 rounded font-bold hover:bg-yellow-400 transition-colors text-sm">
+                    Nueva Habitación
+                </button>
+            </div>
+            <div class="bg-panel border border-panel rounded-xl overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800 text-xs text-gray-400 uppercase">
+                        <tr>
+                            <th class="p-4">Número</th>
+                            <th class="p-4">Tipo</th>
+                            <th class="p-4">Precio</th>
+                            <th class="p-4">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-habitaciones" class="text-sm text-gray-300">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- HISTORIAL -->
+        <section id="sec-historial" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl text-white font-bold">Historial de Reservas</h2>
+            </div>
+            <div class="bg-panel border border-panel rounded-xl overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800 text-xs text-gray-400 uppercase">
+                        <tr>
+                            <th class="p-4">ID</th>
+                            <th class="p-4">Cliente</th>
+                            <th class="p-4">Inicio</th>
+                            <th class="p-4">Fin</th>
+                            <th class="p-4">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-historial" class="text-sm text-gray-300">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- EMPRESAS (DUMMY VIEW) -->
+        <section id="sec-empresas" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl text-white font-bold">Gestión de Empresas</h2>
+            </div>
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl text-white font-bold">Gestión de Empresas</h2>
+                <button onclick="abrirModalEmpresa()" class="bg-gold text-black px-4 py-2 rounded font-bold hover:bg-yellow-400 transition-colors text-sm">
+                    Nueva Empresa
+                </button>
+            </div>
+            <div class="bg-panel border border-panel rounded-xl overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800 text-xs text-gray-400 uppercase">
+                        <tr>
+                            <th class="p-4">Nombre</th>
+                            <th class="p-4">RFC</th>
+                            <th class="p-4">Correo</th>
+                            <th class="p-4">Teléfono</th>
+                            <th class="p-4">Descuento</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-empresas" class="text-sm text-gray-300">
+                        <tr><td colspan="5" class="p-6 text-center text-gray-500">Cargando empresas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- FACTURACION -->
+        <section id="sec-facturacion" class="hidden">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                <div>
+                    <h2 class="text-xl text-white font-bold">Facturación Consolidada</h2>
+                    <p class="text-sm text-gray-400">Genera cortes mensuales por empresa y revisa las facturas emitidas.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                    <div class="flex items-center gap-2 bg-slate-800 border border-panel rounded px-3 py-2">
+                        <label for="input-mes-corte" class="text-sm text-gray-400">Mes</label>
+                        <input id="input-mes-corte" type="month" value="2024-01" class="bg-slate-900 border border-panel rounded px-2 py-1 text-white" />
+                    </div>
+                    <button onclick="cargarFacturacion()" class="bg-blue-600 text-white px-4 py-2 rounded font-bold hover:bg-blue-700 transition-colors text-sm">
+                        Generar Corte Mensual
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid gap-4 mb-6 sm:grid-cols-2">
+                <div class="bg-panel border border-panel p-5 rounded-xl">
+                    <p class="text-sm text-gray-400 mb-2">Facturas registradas</p>
+                    <p id="facturacion-count" class="text-3xl text-white font-bold">0</p>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl">
+                    <p class="text-sm text-gray-400 mb-2">Monto total del mes</p>
+                    <p id="facturacion-total" class="text-3xl text-white font-bold">$0.00</p>
+                </div>
+            </div>
+
+            <div class="bg-panel border border-panel p-5 rounded-xl mb-6">
+                <h3 class="text-lg text-white font-semibold mb-4">Corte Mensual por Empresa</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-800 text-xs text-gray-400 uppercase">
+                            <tr>
+                                <th class="p-4">Empresa</th>
+                                <th class="p-4">Facturas</th>
+                                <th class="p-4">Monto Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-corte-mensual" class="text-sm text-gray-300">
+                            <tr><td colspan="3" class="p-6 text-center text-gray-500">Seleccione un mes y genere el corte.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-panel border border-panel p-5 rounded-xl">
+                <h3 class="text-lg text-white font-semibold mb-4">Últimas facturas emitidas</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-800 text-xs text-gray-400 uppercase">
+                            <tr>
+                                <th class="p-4">ID</th>
+                                <th class="p-4">Fecha</th>
+                                <th class="p-4">Tipo</th>
+                                <th class="p-4">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-facturas-recientes" class="text-sm text-gray-300">
+                            <tr><td colspan="4" class="p-6 text-center text-gray-500">Seleccione un mes y genere el corte.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL NUEVA RESERVA -->
+    <div id="modal-reserva" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-50">
+        <div class="bg-panel border border-panel rounded-xl w-full max-w-md p-6">
+            <h3 class="text-white font-bold text-lg mb-4">Nueva Reserva</h3>
+            <form id="form-reserva" onsubmit="guardarReserva(event)" class="space-y-4">
+                <input type="number" id="in-cliente" placeholder="ID Cliente" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <input type="number" id="in-hab" placeholder="ID Habitación" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs text-gray-400">Check-in</label>
+                        <input type="date" id="in-inicio" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-400">Check-out</label>
+                        <input type="date" id="in-fin" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-4">
+                    <button type="button" onclick="cerrarModal()" class="text-gray-400 px-4 py-2 hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" class="bg-gold text-black px-4 py-2 rounded font-bold hover:bg-yellow-400">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL NUEVA EMPRESA -->
+    <div id="modal-empresa" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-50">
+        <div class="bg-panel border border-panel rounded-xl w-full max-w-md p-6">
+            <h3 class="text-white font-bold text-lg mb-4">Registrar Empresa</h3>
+            <form id="form-empresa" onsubmit="guardarEmpresa(event)" class="space-y-4">
+                <input type="text" id="in-empresa-nombre" placeholder="Nombre" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <input type="text" id="in-empresa-rfc" placeholder="RFC" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <input type="email" id="in-empresa-correo" placeholder="Correo" class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <input type="text" id="in-empresa-telefono" placeholder="Teléfono" class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <input type="number" step="0.01" min="0" max="100" id="in-empresa-descuento" placeholder="Descuento (%)" class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <div class="flex justify-end gap-2 pt-4">
+                    <button type="button" onclick="cerrarModalEmpresa()" class="text-gray-400 px-4 py-2 hover:text-white transition-colors">Cancelar</button>
+                    <button type="submit" class="bg-gold text-black px-4 py-2 rounded font-bold hover:bg-yellow-400">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "/api";
+        let miGraficoOcupacion = null;
+        let miGraficoIngresos = null;
+        
+        // --- 1. VALIDACIÓN DE SESIÓN Y ROLES (RBAC) ---
+        const usuarioSesion = JSON.parse(localStorage.getItem('usuario'));
+        if (!usuarioSesion) {
+            window.location.href = '/login';
+        } else {
+            // Llenar datos de perfil
+            document.getElementById('user-name').innerText = usuarioSesion.nombre;
+            document.getElementById('user-role').innerText = usuarioSesion.rol;
+            document.getElementById('user-initial').innerText = usuarioSesion.nombre.charAt(0);
+
+            // Validar acceso según el rol
+            const rol = usuarioSesion.rol;
+            if (rol === 'Gerente' || rol === 'Administrador') {
+                document.getElementById('label-admin').classList.remove('hidden');
+                document.querySelectorAll('.req-gerente').forEach(el => el.classList.remove('hidden'));
+            }
+        }
+
+        // --- 2. CONTROL DE VISTAS ---
+        function showSection(sectionId) {
+            const sections = ['dashboard', 'reservaciones', 'habitaciones', 'historial', 'empresas', 'facturacion'];
+            sections.forEach(s => {
+                const el = document.getElementById('sec-' + s);
+                if(el) el.classList.add('hidden');
+            });
+            
+            document.getElementById('sec-' + sectionId).classList.remove('hidden');
+
+            // Limpiar selección del menú
+            const items = document.querySelectorAll('.nav-item');
+            items.forEach(item => {
+                item.classList.remove('text-gold', 'bg-slate-800', 'border-l-2', 'border-gold');
+                item.classList.add('text-gray-400');
+            });
+
+            // Resaltar elemento activo
+            const activeItem = document.getElementById('nav-' + sectionId);
+            if (activeItem) {
+                activeItem.classList.add('text-gold', 'bg-slate-800', 'border-l-2', 'border-gold');
+                activeItem.classList.remove('text-gray-400');
+            }
+
+            // Cargar datos según la sección
+            if (sectionId === 'dashboard') cargarDashboard();
+            if (sectionId === 'reservaciones') cargarReservasActivas();
+            if (sectionId === 'habitaciones') cargarHabitaciones();
+            if (sectionId === 'historial') cargarHistorial();
+            if (sectionId === 'empresas') cargarEmpresas();
+            if (sectionId === 'facturacion') cargarFacturacion();
+        }
+
+        // --- 3. FUNCIONES DE DASHBOARD Y GRÁFICAS ---
+        async function cargarDashboard() {
+            try {
+                const resDash = await fetch(`${API_URL}/dashboard`);
+                const jsonDash = await resDash.json();
+                
+                if(jsonDash.status === 'success') {
+                    const data = jsonDash.data;
+                    
+                    // Actualizar Tarjetas
+                    document.getElementById('dash-total').innerText = data.habitaciones.total || 0;
+                    document.getElementById('dash-disp').innerText = data.habitaciones.Disponible || 0;
+                    document.getElementById('dash-ocup').innerText = data.habitaciones.Ocupada || 0;
+                    
+                    if(data.clientes !== undefined) document.getElementById('dash-clientes').innerText = data.clientes;
+                    if(data.empresas !== undefined) document.getElementById('dash-empresas').innerText = data.empresas;
+                    if(data.facturas !== undefined) document.getElementById('dash-facturas').innerText = data.facturas;
+                    if(data.ingresos !== undefined) document.getElementById('dash-ingresos').innerText = `$${data.ingresos}`;
+
+                    // Renderizar Gráfica de Ocupación
+                    if (miGraficoOcupacion) miGraficoOcupacion.destroy();
+                    const ctxOcupacion = document.getElementById('chartOcupacion').getContext('2d');
+                    miGraficoOcupacion = new Chart(ctxOcupacion, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Disponibles', 'Ocupadas', 'Mantenimiento'],
+                            datasets: [{
+                                data: [data.habitaciones.Disponible || 0, data.habitaciones.Ocupada || 0, data.habitaciones.Mantenimiento || 0],
+                                backgroundColor: ['#28a745', '#dc3545', '#ffc107'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: 'white' } } } }
+                    });
+
+                    // Renderizar Gráfica de Ingresos (Simulada si no hay endpoint específico, usa datos calculados)
+                    if (miGraficoIngresos) miGraficoIngresos.destroy();
+                    const ctxIngresos = document.getElementById('chartIngresos').getContext('2d');
+                    miGraficoIngresos = new Chart(ctxIngresos, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Individuales', 'Corporativos'],
+                            datasets: [{
+                                label: 'Monto Recaudado',
+                                data: [data.ingresos * 0.4, data.ingresos * 0.6], // Ejemplo de proporción
+                                backgroundColor: ['#3b82f6', '#F59E0B']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { beginAtZero: true, grid: { color: '#374151' }, ticks: { color: '#9ca3af' } },
+                                x: { grid: { display: false }, ticks: { color: '#9ca3af' } }
+                            }
+                        }
+                    });
+                }
+            } catch (e) { console.error("Error en métricas:", e); }
+        }
+
+        // --- 4. LISTADO DE RESERVAS Y BOTÓN NO-SHOW ---
+        async function cargarReservasActivas() {
+            try {
+                const resRes = await fetch(`${API_URL}/reservas/activas`);
+                const jsonRes = await resRes.json();
+                
+                if(jsonRes.status === 'success') {
+                    const tbody = document.getElementById('tabla-reservas-body');
+                    tbody.innerHTML = ''; 
+                    
+                    jsonRes.data.forEach(reserva => {
+                        const fechaLimpia = new Date(reserva.fecha_inicio).toLocaleDateString('es-MX');
+                        tbody.innerHTML += `
+                            <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                                <td class="px-6 py-4 text-slate-300 font-medium">${reserva.nombre}</td>
+                                <td class="px-6 py-4 text-gold font-bold">Hab. ${reserva.habitacion}</td>
+                                <td class="px-6 py-4">${fechaLimpia}</td>
+                                <td class="px-6 py-4 text-center">
+                                    <div class="flex justify-center gap-2">
+                                        <button onclick="checkoutReserva(${reserva.id_reserva})" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded text-white text-xs font-semibold transition-colors" title="Realizar check-out">
+                                            Check-out
+                                        </button>
+                                        <button onclick="agregarConsumo(${reserva.id_reserva})" class="bg-sky-600 hover:bg-sky-500 px-3 py-1.5 rounded text-white text-xs font-semibold transition-colors" title="Agregar consumo">
+                                            Consumo
+                                        </button>
+                                        <button onclick="marcarNoShow(${reserva.id_reserva})" class="bg-orange-600 hover:bg-orange-500 px-3 py-1.5 rounded text-white text-xs font-semibold transition-colors" title="Penalizar por no llegar">
+                                            No-Show
+                                        </button>
+                                        <button onclick="cancelarReserva(${reserva.id_reserva})" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded text-white text-xs font-semibold transition-colors">
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (error) { console.error("Error cargando reservas:", error); }
+        }
+
+        async function marcarNoShow(id) {
+            if (!confirm("¿Deseas registrar esta reserva como No-Show? Se generará una factura automática de penalización.")) return;
+            try {
+                const res = await fetch(`${API_URL}/reservas/${id}/noshow`, { method: 'PUT' });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`${data.mensaje} \nFactura generada: #${data.id_factura}`);
+                    cargarReservasActivas();
+                } else {
+                    alert(data.mensaje || "Hubo un error al aplicar la penalización");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Hubo un error al aplicar la penalización");
+            }
+        }
+
+        async function checkoutReserva(id) {
+            if (!confirm("¿Deseas completar el check-out de esta reserva? Se generará la factura final.")) return;
+            try {
+                const res = await fetch(`${API_URL}/reservas/${id}/checkout`, { method: 'PUT' });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`${data.mensaje} \nFactura generada: #${data.id_factura}`);
+                    cargarReservasActivas();
+                } else {
+                    alert(data.mensaje || "Error en el check-out");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Error al procesar el check-out");
+            }
+        }
+
+        async function agregarConsumo(id) {
+            const descripcion = prompt("Descripción del consumo:");
+            if (!descripcion) return;
+            const monto = parseFloat(prompt("Monto del consumo:"));
+            if (isNaN(monto) || monto <= 0) {
+                alert("Monto inválido");
+                return;
+            }
+            try {
+                const res = await fetch(`${API_URL}/consumos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id_reserva: id, descripcion, monto })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`Consumo registrado correctamente (ID ${data.id_consumo})`);
+                    cargarReservasActivas();
+                } else {
+                    alert(data.mensaje || "No se pudo registrar el consumo");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Error de conexión al registrar consumo");
+            }
+        }
+
+        async function cancelarReserva(id) {
+            if (!confirm("¿Seguro que deseas cancelar esta reserva sin penalización?")) return;
+            try {
+                const res = await fetch(`${API_URL}/reservas/${id}/cancelar`, { method: 'PUT' });
+                const data = await res.json();
+                alert(data.mensaje || "Reserva cancelada correctamente");
+                cargarReservasActivas();
+            } catch (error) {
+                console.error(error);
+                alert("Error al cancelar la reserva");
+            }
+        }
+
+        // --- 5. OTRAS SECCIONES (Habitaciones e Historial) ---
+        async function cargarHabitaciones() {
+            try {
+                const res = await fetch(`${API_URL}/habitaciones/disponibles`);
+                const data = await res.json();
+                const tabla = document.getElementById('tabla-habitaciones');
+                tabla.innerHTML = '';
+
+                data.data.forEach(h => {
+                    tabla.innerHTML += `
+                        <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                            <td class="p-4 font-bold text-white">Hab. ${h.numero}</td>
+                            <td class="p-4">${h.tipo}</td>
+                            <td class="p-4 text-green-400">$${h.precio}</td>
+                            <td class="p-4"><span class="bg-green-500/20 text-green-400 px-2 py-1 rounded text-xs font-bold">Disponible</span></td>
+                        </tr>
+                    `;
+                });
+            } catch (error) { console.error("Error al cargar habitaciones:", error); }
+        }
+
+        async function cargarHistorial() {
+            try {
+                const res = await fetch(`${API_URL}/reservas/historial`);
+                const data = await res.json();
+                const tabla = document.getElementById('tabla-historial');
+                if (!tabla) return;
+                tabla.innerHTML = '';
+
+                data.data.forEach(r => {
+                    let estadoColor = 'bg-gray-500/20 text-gray-400';
+                    if(r.estado === 'Activa') estadoColor = 'bg-blue-500/20 text-blue-400';
+                    if(r.estado === 'Finalizada') estadoColor = 'bg-green-500/20 text-green-400';
+                    if(r.estado === 'Cancelada' || r.estado === 'No-Show') estadoColor = 'bg-red-500/20 text-red-400';
+
+                    tabla.innerHTML += `
+                        <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                            <td class="p-4">#${r.id_reserva}</td>
+                            <td class="p-4">${r.id_cliente ? 'Ind: ' + r.id_cliente : (r.id_empresa ? 'Emp: ' + r.id_empresa : '-')}</td>
+                            <td class="p-4 text-xs">${r.fecha_inicio ?? '-'}</td>
+                            <td class="p-4 text-xs">${r.fecha_fin ?? '-'}</td>
+                            <td class="p-4">
+                                <span class="px-2 py-1 rounded text-xs font-bold ${estadoColor}">${r.estado}</span>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (error) { console.error("Error al cargar historial:", error); }
+        }
+
+        // --- 5. POLLING: Disponibilidad en tiempo real (cada 5s) ---
+        async function refrescarDisponibilidadPanel() {
+            try {
+                // Usamos rango por defecto: hoy -> hoy para mostrar estado inmediato
+                const hoy = new Date().toISOString().split('T')[0];
+                const res = await fetch(`${API_URL}/habitaciones/disponibilidad?fecha_inicio=${hoy}&fecha_fin=${hoy}`);
+                const json = await res.json();
+
+                if (json.status === 'success') {
+                    // Actualizar tarjeta de disponibles
+                    document.getElementById('dash-disp').innerText = json.total || 0;
+
+                    // Actualizar tabla de habitaciones si está visible
+                    const tabla = document.getElementById('tabla-habitaciones');
+                    if (tabla && !document.getElementById('sec-habitaciones').classList.contains('hidden')) {
+                        tabla.innerHTML = '';
+                        json.data.forEach(h => {
+                            tabla.innerHTML += `
+                                <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                                    <td class="p-4">${h.numero}</td>
+                                    <td class="p-4">${h.tipo}</td>
+                                    <td class="p-4">$${h.precio}</td>
+                                    <td class="p-4">Disponible</td>
+                                </tr>
+                            `;
+                        });
+                    }
+                }
+            } catch (e) {
+                console.error('Error polling disponibilidad:', e);
+            }
+        }
+
+        // Iniciamos polling cada 5 segundos
+        setInterval(refrescarDisponibilidadPanel, 5000);
+
+        // --- 6. FORMULARIOS Y MODALES ---
+        async function guardarReserva(e) {
+            e.preventDefault();
+            const data = {
+                id_cliente: document.getElementById('in-cliente').value,
+                id_habitacion: document.getElementById('in-hab').value,
+                fecha_inicio: document.getElementById('in-inicio').value,
+                fecha_fin: document.getElementById('in-fin').value
+            };
+
+            try {
+                const res = await fetch(`${API_URL}/reservas`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const resultado = await res.json();
+                
+                if (res.ok) {
+                    alert("¡Reserva confirmada con éxito!");
+                    cerrarModal();
+                    document.getElementById('form-reserva').reset();
+                    showSection('dashboard');
+                } else {
+                    alert(resultado.mensaje || "Error al procesar la reserva.");
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Error de conexión al guardar la reserva");
+            }
+        }
+
+        async function cargarEmpresas() {
+            try {
+                const res = await fetch(`${API_URL}/empresas`);
+                const json = await res.json();
+                const tabla = document.getElementById('tabla-empresas');
+                tabla.innerHTML = '';
+
+                if (json.status === 'success' && json.data.length > 0) {
+                    json.data.forEach(empresa => {
+                        tabla.innerHTML += `
+                            <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                                <td class="p-4 font-medium text-white">${empresa.nombre}</td>
+                                <td class="p-4">${empresa.rfc || '-'}</td>
+                                <td class="p-4">${empresa.correo || '-'}</td>
+                                <td class="p-4">${empresa.telefono || '-'}</td>
+                                <td class="p-4 text-gold">${empresa.descuento}%</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tabla.innerHTML = `
+                        <tr><td colspan="5" class="p-6 text-center text-gray-500">No hay empresas registradas.</td></tr>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error cargando empresas:', error);
+                document.getElementById('tabla-empresas').innerHTML = `
+                    <tr><td colspan="5" class="p-6 text-center text-red-400">No se pudo cargar la lista de empresas.</td></tr>
+                `;
+            }
+        }
+
+        async function cargarFacturacion() {
+            const mes = document.getElementById('input-mes-corte').value;
+            if (!mes) {
+                alert('Selecciona un mes para generar el corte.');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/facturas/corte?mes=${mes}`);
+                const json = await res.json();
+
+                if (json.status !== 'success') {
+                    throw new Error(json.mensaje || 'No se pudo generar el corte');
+                }
+
+                const tablaCorte = document.getElementById('tabla-corte-mensual');
+                tablaCorte.innerHTML = '';
+                let totalFacturas = 0;
+                let montoTotal = 0;
+
+                if (json.data.length > 0) {
+                    json.data.forEach(item => {
+                        const monto = parseFloat(item.monto_total) || 0;
+                        const count = parseInt(item.facturas_generadas, 10) || 0;
+                        totalFacturas += count;
+                        montoTotal += monto;
+
+                        tablaCorte.innerHTML += `
+                            <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                                <td class="p-4">${item.empresa}</td>
+                                <td class="p-4">${count}</td>
+                                <td class="p-4 text-gold">$${monto.toFixed(2)}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tablaCorte.innerHTML = `<tr><td colspan="3" class="p-6 text-center text-gray-500">No se encontraron facturas para este mes.</td></tr>`;
+                }
+
+                document.getElementById('facturacion-count').innerText = totalFacturas;
+                document.getElementById('facturacion-total').innerText = `$${montoTotal.toFixed(2)}`;
+
+                cargarFacturasRecientes(mes);
+            } catch (error) {
+                console.error('Error cargando facturación:', error);
+                alert(error.message || 'Error al obtener el corte de facturación.');
+            }
+        }
+
+        async function cargarFacturasRecientes(mes) {
+            try {
+                const res = await fetch(`${API_URL}/facturas`);
+                const json = await res.json();
+                const tabla = document.getElementById('tabla-facturas-recientes');
+                tabla.innerHTML = '';
+
+                if (json.status === 'success' && json.data.length > 0) {
+                    const facturasFiltradas = json.data
+                        .filter(f => f.fecha && f.fecha.startsWith(mes))
+                        .slice(0, 10);
+
+                    if (facturasFiltradas.length === 0) {
+                        tabla.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-gray-500">No hay facturas registradas para el mes seleccionado.</td></tr>`;
+                        return;
+                    }
+
+                    facturasFiltradas.forEach(factura => {
+                        tabla.innerHTML += `
+                            <tr class="border-b border-slate-800 hover:bg-slate-800/30 transition-colors">
+                                <td class="p-4">#${factura.id_factura}</td>
+                                <td class="p-4">${new Date(factura.fecha).toLocaleDateString('es-MX')}</td>
+                                <td class="p-4">${factura.tipo}</td>
+                                <td class="p-4 text-gold">$${parseFloat(factura.monto_total).toFixed(2)}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tabla.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-red-400">No se pudieron cargar las facturas recientes.</td></tr>`;
+                }
+            } catch (error) {
+                console.error('Error cargando facturas recientes:', error);
+                document.getElementById('tabla-facturas-recientes').innerHTML = `<tr><td colspan="4" class="p-6 text-center text-red-400">Error al cargar las facturas recientes.</td></tr>`;
+            }
+        }
+
+        async function guardarEmpresa(e) {
+            e.preventDefault();
+            const data = {
+                nombre: document.getElementById('in-empresa-nombre').value,
+                rfc: document.getElementById('in-empresa-rfc').value,
+                correo: document.getElementById('in-empresa-correo').value,
+                telefono: document.getElementById('in-empresa-telefono').value,
+                descuento: parseFloat(document.getElementById('in-empresa-descuento').value || 0)
+            };
+
+            try {
+                const res = await fetch(`${API_URL}/empresas`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const resultado = await res.json();
+
+                if (res.ok) {
+                    alert('Empresa registrada correctamente.');
+                    cerrarModalEmpresa();
+                    document.getElementById('form-empresa').reset();
+                    cargarEmpresas();
+                } else {
+                    alert(resultado.mensaje || 'No se pudo registrar la empresa.');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Error de conexión al registrar la empresa.');
+            }
+        }
+
+        function abrirModalEmpresa() { document.getElementById('modal-empresa').classList.remove('hidden'); }
+        function cerrarModalEmpresa() { document.getElementById('modal-empresa').classList.add('hidden'); }
+
+        function crearHabitacion() { alert("Módulo para añadir habitaciones en desarrollo."); }
+
+        function abrirModal() { document.getElementById('modal-reserva').classList.remove('hidden'); }
+        function cerrarModal() { document.getElementById('modal-reserva').classList.add('hidden'); }
+        function cerrarSesion() {
+            localStorage.removeItem('usuario');
+            window.location.href = '/login';
+        }
+
+        // Inicialización por defecto al cargar la página
+        window.onload = () => showSection('dashboard');
+    </script>
+</body>
+</html>

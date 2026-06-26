@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Hotel - Acceso Cliente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0B1120; font-family: 'Inter', sans-serif; }
+        .bg-panel { background-color: #111827; }
+        .text-gold { color: #F59E0B; }
+        .bg-gold { background-color: #F59E0B; }
+    </style>
+</head>
+<body class="flex items-center justify-center h-screen">
+    <div class="bg-panel p-8 rounded-xl shadow-2xl border border-gray-700 w-96">
+        <div class="text-center mb-8">
+            <div class="w-12 h-12 rounded bg-gold flex items-center justify-center text-black mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-hotel"></i>
+            </div>
+            <h1 class="text-white text-2xl font-bold">Grand Hotel</h1>
+            <p class="text-xs text-gray-500 mt-1">Portal de Huéspedes</p>
+        </div>
+        <form id="loginForm" class="space-y-5">
+            <input type="email" id="correo" placeholder="Correo" required class="w-full p-3 bg-slate-800 border border-slate-700 rounded text-white">
+            <input type="text" id="tarjeta" placeholder="Tarjeta" required class="w-full p-3 bg-slate-800 border border-slate-700 rounded text-white">
+            <button type="submit" class="w-full bg-gold text-black font-bold py-3 rounded">Acceder</button>
+        </form>
+        <div id="msg" class="mt-4 p-2 bg-red-900/30 text-red-400 text-sm rounded hidden text-center"></div>
+    </div>
+    <script>
+        localStorage.removeItem('cliente');
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const response = await fetch('/api/cliente/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ correo: document.getElementById('correo').value, tarjeta: document.getElementById('tarjeta').value })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    localStorage.setItem('cliente', JSON.stringify(data.cliente));
+                    window.location.href = '/cliente'; 
+                } else {
+                    document.getElementById('msg').innerText = data.mensaje || 'Error';
+                    document.getElementById('msg').classList.remove('hidden');
+                }
+            } catch (error) {
+                document.getElementById('msg').innerText = 'Error de conexión';
+                document.getElementById('msg').classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

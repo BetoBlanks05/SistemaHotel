@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Hotel - Mi Cuenta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0B1120; font-family: 'Inter', sans-serif; }
+        .bg-panel { background-color: #111827; }
+        .border-panel { border-color: #1F2937; }
+        .text-gold { color: #F59E0B; }
+        .bg-gold { background-color: #F59E0B; }
+        .nav-item { cursor: pointer; }
+        .nav-item.active { background-color: rgba(245, 158, 11, 0.1); color: #F59E0B; border-left: 3px solid #F59E0B; padding-left: calc(1rem - 3px); }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .badge-activa { background-color: rgba(59, 130, 246, 0.2); color: #3B82F6; }
+        .badge-finalizada { background-color: rgba(34, 197, 94, 0.2); color: #22C55E; }
+        .badge-cancelada { background-color: rgba(239, 68, 68, 0.2); color: #EF4444; }
+    </style>
+</head>
+<body class="text-white">
+    <div class="flex h-screen bg-panel">
+        <!-- Sidebar -->
+        <div class="w-64 bg-black/30 border-r border-panel p-6 flex flex-col">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 rounded bg-gold flex items-center justify-center text-black">
+                    <i class="fa-solid fa-hotel"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg">Grand Hotel</h1>
+                    <p class="text-xs text-gray-500">Portal</p>
+                </div>
+            </div>
+            <div class="bg-slate-800/50 rounded-lg p-4 mb-8 border border-slate-700">
+                <p id="userFullName" class="font-bold text-sm mb-2">Usuario</p>
+                <span id="userType" class="text-xs text-gray-300">Individual</span>
+                <div id="discountBadge" class="text-xs bg-gold/20 text-gold px-2 py-1 rounded hidden mt-2">Descuento: 10%</div>
+            </div>
+            <nav class="space-y-2 flex-1">
+                <a href="#" onclick="mostrarSeccion(event, 'inicio')" class="nav-item active flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400 hover:text-gold">
+                    <i class="fa-solid fa-home w-5"></i> Inicio
+                </a>
+                <a href="#" onclick="mostrarSeccion(event, 'habitaciones')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400 hover:text-gold">
+                    <i class="fa-solid fa-door-open w-5"></i> Buscar
+                </a>
+                <a href="#" onclick="mostrarSeccion(event, 'misreservas')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400 hover:text-gold">
+                    <i class="fa-solid fa-calendar-check w-5"></i> Reservas
+                </a>
+                <a href="#" onclick="mostrarSeccion(event, 'consumos')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-gray-400 hover:text-gold">
+                    <i class="fa-solid fa-utensils w-5"></i> Consumos
+                </a>
+            </nav>
+            <div class="border-t border-panel pt-4">
+                <button onclick="cerrarSesion()" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-900/20 border border-red-500/50 rounded text-red-400 hover:bg-red-900/40">
+                    <i class="fa-solid fa-sign-out-alt"></i> Salir
+                </button>
+            </div>
+        </div>
+        <!-- Main -->
+        <div class="flex-1 overflow-auto">
+            <div class="p-8">
+                <!-- INICIO -->
+                <div id="seccion-inicio" class="fade-in">
+                    <h2 class="text-3xl font-bold mb-6">Mi Cuenta</h2>
+                    <div class="grid grid-cols-3 gap-4 mb-8">
+                        <div class="bg-panel border border-panel rounded-lg p-6 text-center">
+                            <div class="text-3xl font-bold text-gold mb-2" id="totalActivas">0</div>
+                            <p class="text-gray-400 text-sm">Activas</p>
+                        </div>
+                        <div class="bg-panel border border-panel rounded-lg p-6 text-center">
+                            <div class="text-3xl font-bold text-blue-400 mb-2" id="totalReservas">0</div>
+                            <p class="text-gray-400 text-sm">Total</p>
+                        </div>
+                        <div class="bg-panel border border-panel rounded-lg p-6 text-center">
+                            <div class="text-3xl font-bold text-green-400 mb-2" id="descuentoPct">0%</div>
+                            <p class="text-gray-400 text-sm">Descuento</p>
+                        </div>
+                    </div>
+                    <div class="bg-panel border border-panel rounded-lg p-6">
+                        <h3 class="text-lg font-bold mb-4">Próximas Reservas</h3>
+                        <div id="proximasReservas" class="space-y-3">
+                            <p class="text-gray-400 text-sm">Cargando...</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- BUSCAR -->
+                <div id="seccion-habitaciones" class="fade-in hidden">
+                    <h2 class="text-3xl font-bold mb-6">Buscar Habitación</h2>
+                    <div class="bg-panel border border-panel rounded-lg p-6 mb-6">
+                        <div class="grid grid-cols-4 gap-4">
+                            <input type="date" id="filtroInicio" class="p-2 bg-slate-800 border border-slate-700 rounded text-white text-sm">
+                            <input type="date" id="filtroFin" class="p-2 bg-slate-800 border border-slate-700 rounded text-white text-sm">
+                            <select id="filtroTipo" class="p-2 bg-slate-800 border border-slate-700 rounded text-white text-sm">
+                                <option value="">Todas</option>
+                                <option value="Sencilla">Sencilla</option>
+                                <option value="Doble">Doble</option>
+                                <option value="Suite">Suite</option>
+                            </select>
+                            <button onclick="buscarDisponibilidad()" class="p-2 bg-gold text-black font-bold rounded hover:bg-yellow-400">Buscar</button>
+                        </div>
+                    </div>
+                    <div id="resultadosHabitaciones" class="grid grid-cols-3 gap-4">
+                        <p class="col-span-3 text-gray-400 text-sm">Ingresa fechas</p>
+                    </div>
+                </div>
+                <!-- RESERVAS -->
+                <div id="seccion-misreservas" class="fade-in hidden">
+                    <h2 class="text-3xl font-bold mb-6">Mis Reservas</h2>
+                    <div class="bg-panel border border-panel rounded-lg overflow-hidden">
+                        <table class="w-full text-sm">
+                            <thead class="bg-black/30 border-b border-panel">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs uppercase font-bold">ID</th>
+                                    <th class="px-6 py-3 text-left text-xs uppercase font-bold">Hab</th>
+                                    <th class="px-6 py-3 text-left text-xs uppercase font-bold">Entrada</th>
+                                    <th class="px-6 py-3 text-left text-xs uppercase font-bold">Salida</th>
+                                    <th class="px-6 py-3 text-left text-xs uppercase font-bold">Estado</th>
+                                    <th class="px-6 py-3 text-left text-xs uppercase font-bold">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaReservas" class="divide-y divide-panel">
+                                <tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Cargando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- CONSUMOS -->
+                <div id="seccion-consumos" class="fade-in hidden">
+                    <h2 class="text-3xl font-bold mb-6">Consumos</h2>
+                    <select id="selectReservaConsumo" class="w-full p-2 bg-slate-800 border border-slate-700 rounded text-white mb-4">
+                        <option value="">Cargando...</option>
+                    </select>
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="bg-panel border border-panel rounded-lg p-6 cursor-pointer hover:border-gold" onclick="abrirModalConsumo(event, 'Restaurante', 25)">
+                            <div class="text-3xl mb-2">🍽️</div>
+                            <h3 class="font-bold mb-1">Restaurante</h3>
+                            <p class="text-gray-400 text-xs mb-2">Cena</p>
+                            <p class="text-gold font-bold">$25</p>
+                        </div>
+                        <div class="bg-panel border border-panel rounded-lg p-6 cursor-pointer hover:border-gold" onclick="abrirModalConsumo(event, 'Spa', 50)">
+                            <div class="text-3xl mb-2">💆</div>
+                            <h3 class="font-bold mb-1">Spa</h3>
+                            <p class="text-gray-400 text-xs mb-2">Masaje</p>
+                            <p class="text-gold font-bold">$50</p>
+                        </div>
+                        <div class="bg-panel border border-panel rounded-lg p-6 cursor-pointer hover:border-gold" onclick="abrirModalConsumo(event, 'Transporte', 30)">
+                            <div class="text-3xl mb-2">🚗</div>
+                            <h3 class="font-bold mb-1">Transporte</h3>
+                            <p class="text-gray-400 text-xs mb-2">Aeropuerto</p>
+                            <p class="text-gold font-bold">$30</p>
+                        </div>
+                    </div>
+                    <div class="bg-panel border border-panel rounded-lg p-6">
+                        <h3 class="text-lg font-bold mb-4">Historial</h3>
+                        <div id="historialConsumos" class="space-y-2">
+                            <p class="text-gray-400 text-sm">Selecciona una reserva</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- MODALS -->
+    <div id="modalReserva" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-panel border border-panel rounded-lg p-8 max-w-md w-full">
+            <h3 class="text-2xl font-bold mb-4">Confirmar Reserva</h3>
+            <div id="detallesReserva" class="space-y-3 mb-6 text-sm">
+                <p><span class="text-gray-400">Hab:</span> <span id="resHab" class="font-bold text-gold">-</span></p>
+                <p><span class="text-gray-400">Tipo:</span> <span id="resTipo" class="font-bold">-</span></p>
+                <p><span class="text-gray-400">Entrada:</span> <span id="resInicio">-</span></p>
+                <p><span class="text-gray-400">Salida:</span> <span id="resFin">-</span></p>
+                <p><span class="text-gray-400">Precio:</span> <span id="resPrecio" class="font-bold text-gold">-</span></p>
+                <hr class="border-panel">
+                <p class="text-lg"><span class="text-gray-400">Total:</span> <span id="resTotal" class="font-bold text-gold">-</span></p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="cerrarModalReserva()" class="flex-1 px-4 py-2 bg-slate-700 rounded hover:bg-slate-600">Cancelar</button>
+                <button onclick="confirmarReserva()" class="flex-1 px-4 py-2 bg-gold text-black font-bold rounded hover:bg-yellow-400">Confirmar</button>
+            </div>
+        </div>
+    </div>
+    <div id="modalConsumo" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+        <div class="bg-panel border border-panel rounded-lg p-8 max-w-md w-full">
+            <h3 class="text-2xl font-bold mb-4" id="tituloConsumo">Consumo</h3>
+            <input type="text" id="descConsumo" placeholder="Descripción" class="w-full p-2 bg-slate-800 border border-slate-700 rounded text-white text-sm mb-4">
+            <input type="number" id="montoConsumo" step="0.01" placeholder="0.00" class="w-full p-2 bg-slate-800 border border-slate-700 rounded text-white text-sm mb-4">
+            <div class="flex gap-3">
+                <button onclick="cerrarModalConsumo()" class="flex-1 px-4 py-2 bg-slate-700 rounded hover:bg-slate-600">Cancelar</button>
+                <button onclick="confirmarConsumo()" class="flex-1 px-4 py-2 bg-gold text-black font-bold rounded">Agregar</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let datosReservaActual = {};
+        let datosConsumoActual = {};
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const cliente = JSON.parse(localStorage.getItem('cliente') || 'null');
+            if (!cliente) {
+                window.location.href = '/cliente/login';
+                return;
+            }
+            document.getElementById('userFullName').innerText = `${cliente.nombre} ${cliente.apellido}`;
+            document.getElementById('userType').innerText = cliente.tipo;
+            if (cliente.tipo === 'Empresa') {
+                document.getElementById('descuentoPct').innerText = '10%';
+                document.getElementById('discountBadge').classList.remove('hidden');
+            }
+            cargarInicio();
+            cargarReservasParaConsumos();
+        });
+
+        function mostrarSeccion(e, seccionId) {
+            e.preventDefault();
+            document.querySelectorAll('[id^="seccion-"]').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`seccion-${seccionId}`).classList.remove('hidden');
+            e.target.closest('.nav-item').classList.add('active');
+            if (seccionId === 'habitaciones') setDefaultDates();
+            else if (seccionId === 'misreservas') cargarMisReservas();
+            else if (seccionId === 'consumos') cargarReservasParaConsumos();
+        }
+
+        async function cargarInicio() {
+            const cliente = JSON.parse(localStorage.getItem('cliente'));
+            try {
+                const response = await fetch(`/api/clientes/${cliente.id}/reservas`);
+                const reservas = await response.json();
+                const activas = reservas.filter(r => r.estado === 'Activa').length;
+                document.getElementById('totalActivas').innerText = activas;
+                document.getElementById('totalReservas').innerText = reservas.length;
+                const proximas = reservas.filter(r => r.estado === 'Activa').slice(0, 3);
+                const proximasDiv = document.getElementById('proximasReservas');
+                if (proximas.length === 0) {
+                    proximasDiv.innerHTML = '<p class="text-gray-400 text-sm">Sin reservas activas</p>';
+                } else {
+                    proximasDiv.innerHTML = proximas.map(r => `
+                        <div class="bg-slate-800/50 p-3 rounded border border-slate-700 flex justify-between items-center">
+                            <div><p class="font-bold text-sm">Hab. ${r.numero_habitacion}</p><p class="text-xs text-gray-400">${r.fecha_inicio}</p></div>
+                            <span class="text-gold text-sm font-bold">\$${parseFloat(r.precio_total || 0).toFixed(2)}</span>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        function setDefaultDates() {
+            const hoy = new Date();
+            const mañana = new Date(hoy);
+            mañana.setDate(mañana.getDate() + 1);
+            document.getElementById('filtroInicio').valueAsDate = hoy;
+            document.getElementById('filtroFin').valueAsDate = mañana;
+        }
+
+        async function buscarDisponibilidad() {
+            const inicio = document.getElementById('filtroInicio').value;
+            const fin = document.getElementById('filtroFin').value;
+            const tipo = document.getElementById('filtroTipo').value;
+            if (!inicio || !fin) { alert('Ingresa fechas'); return; }
+            try {
+                const response = await fetch(`/api/habitaciones/disponibilidad?fecha_inicio=${inicio}&fecha_fin=${fin}`);
+                const habitaciones = await response.json();
+                let filtradas = tipo ? habitaciones.filter(h => h.tipo === tipo) : habitaciones;
+                const resultsDiv = document.getElementById('resultadosHabitaciones');
+                if (filtradas.length === 0) {
+                    resultsDiv.innerHTML = '<p class="col-span-3 text-gray-400 text-center py-8">No disponibles</p>';
+                } else {
+                    const inicioDate = new Date(inicio);
+                    const finDate = new Date(fin);
+                    const dias = Math.ceil((finDate - inicioDate) / (1000 * 60 * 60 * 24));
+                    resultsDiv.innerHTML = filtradas.map(h => `
+                        <div class="bg-panel border border-panel rounded-lg p-4">
+                            <p class="text-sm text-gray-400 mb-1">Hab. ${h.numero}</p>
+                            <h4 class="font-bold text-lg mb-2">${h.tipo}</h4>
+                            <p class="text-xs text-gray-400 mb-3">${h.fumador ? '🚬' : '⛔'}</p>
+                            <div class="bg-slate-800/50 p-2 rounded mb-3 text-sm">
+                                <p class="text-gray-400">\$${parseFloat(h.precio).toFixed(2)}/noche × ${dias}</p>
+                                <p class="font-bold text-gold">\$${(parseFloat(h.precio) * dias).toFixed(2)}</p>
+                            </div>
+                            <button onclick="abrirModalReserva(${h.id}, '${h.tipo}', ${h.precio}, '${inicio}', '${fin}')" class="w-full py-2 bg-gold text-black font-bold rounded text-sm hover:bg-yellow-400">Reservar</button>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) { alert('Error'); }
+        }
+
+        function abrirModalReserva(idHab, tipo, precio, inicio, fin) {
+            const inicioDate = new Date(inicio);
+            const finDate = new Date(fin);
+            const dias = Math.ceil((finDate - inicioDate) / (1000 * 60 * 60 * 24));
+            const total = parseFloat(precio) * dias;
+            datosReservaActual = { idHab, tipo, precio, inicio, fin, dias, total };
+            document.getElementById('resHab').innerText = idHab;
+            document.getElementById('resTipo').innerText = tipo;
+            document.getElementById('resInicio').innerText = inicio;
+            document.getElementById('resFin').innerText = fin;
+            document.getElementById('resPrecio').innerText = `\$${parseFloat(precio).toFixed(2)}`;
+            document.getElementById('resTotal').innerText = `\$${total.toFixed(2)}`;
+            document.getElementById('modalReserva').classList.remove('hidden');
+        }
+
+        function cerrarModalReserva() { document.getElementById('modalReserva').classList.add('hidden'); }
+
+        async function confirmarReserva() {
+            const cliente = JSON.parse(localStorage.getItem('cliente'));
+            const { idHab, inicio, fin } = datosReservaActual;
+            try {
+                const response = await fetch('/api/reservas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id_cliente: cliente.id, id_habitacion: idHab, fecha_inicio: inicio, fecha_fin: fin, id_empresa: cliente.id_empresa || null })
+                });
+                if (response.ok) {
+                    alert('Reserva confirmada');
+                    cerrarModalReserva();
+                    cargarInicio();
+                } else {
+                    const data = await response.json();
+                    alert(data.mensaje || 'Error');
+                }
+            } catch (error) { alert('Error de conexión'); }
+        }
+
+        async function cargarMisReservas() {
+            const cliente = JSON.parse(localStorage.getItem('cliente'));
+            try {
+                const response = await fetch(`/api/clientes/${cliente.id}/reservas`);
+                const reservas = await response.json();
+                const tbody = document.getElementById('tablaReservas');
+                if (reservas.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Sin reservas</td></tr>';
+                } else {
+                    tbody.innerHTML = reservas.map(r => {
+                        const badgeClass = r.estado === 'Activa' ? 'badge-activa' : r.estado === 'Finalizada' ? 'badge-finalizada' : 'badge-cancelada';
+                        return `<tr>
+                            <td class="px-6 py-4 text-sm">#${r.id}</td>
+                            <td class="px-6 py-4 text-sm font-bold text-gold">${r.numero_habitacion}</td>
+                            <td class="px-6 py-4 text-sm">${r.fecha_inicio}</td>
+                            <td class="px-6 py-4 text-sm">${r.fecha_fin}</td>
+                            <td class="px-6 py-4 text-sm"><span class="px-2 py-1 rounded text-xs font-bold ${badgeClass}">${r.estado}</span></td>
+                            <td class="px-6 py-4 text-sm">${r.estado === 'Activa' ? `<button onclick="confirmarCancelacion(${r.id})" class="text-red-400 hover:text-red-300 font-bold text-xs">Cancelar</button>` : '-'}</td>
+                        </tr>`;
+                    }).join('');
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        function confirmarCancelacion(idReserva) {
+            if (confirm('¿Cancelar?')) cancelarMiReserva(idReserva);
+        }
+
+        async function cancelarMiReserva(idReserva) {
+            try {
+                const response = await fetch(`/api/reservas/${idReserva}/cancelar`, { method: 'PUT', headers: { 'Content-Type': 'application/json' } });
+                if (response.ok) {
+                    alert('Cancelada');
+                    cargarMisReservas();
+                } else {
+                    const data = await response.json();
+                    alert(data.mensaje || 'Error');
+                }
+            } catch (error) { alert('Error'); }
+        }
+
+        async function cargarReservasParaConsumos() {
+            const cliente = JSON.parse(localStorage.getItem('cliente'));
+            try {
+                const response = await fetch(`/api/clientes/${cliente.id}/reservas`);
+                const reservas = await response.json();
+                const activas = reservas.filter(r => r.estado === 'Activa');
+                const select = document.getElementById('selectReservaConsumo');
+                select.innerHTML = '<option value="">Selecciona...</option>';
+                if (activas.length === 0) {
+                    select.innerHTML = '<option value="">Sin activas</option>';
+                } else {
+                    select.innerHTML += activas.map(r => `<option value="${r.id}">Hab. ${r.numero_habitacion}</option>`).join('');
+                    select.value = activas[0].id;
+                    cargarHistorialConsumos(activas[0].id);
+                }
+                select.addEventListener('change', (e) => { if (e.target.value) cargarHistorialConsumos(e.target.value); });
+            } catch (error) { console.error(error); }
+        }
+
+        async function cargarHistorialConsumos(idReserva) {
+            try {
+                const response = await fetch(`/api/consumos/${idReserva}`);
+                const data = await response.json();
+                const consumos = data.data || [];
+                const div = document.getElementById('historialConsumos');
+                if (consumos.length === 0) {
+                    div.innerHTML = '<p class="text-gray-400 text-sm">Sin consumos</p>';
+                } else {
+                    div.innerHTML = consumos.map(c => `
+                        <div class="bg-slate-800/50 p-3 rounded border border-slate-700 flex justify-between items-center">
+                            <div><p class="font-bold text-sm">${c.tipo}</p><p class="text-xs text-gray-400">${c.descripcion}</p></div>
+                            <p class="font-bold text-gold">\$${parseFloat(c.monto).toFixed(2)}</p>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) { console.error(error); }
+        }
+
+        function abrirModalConsumo(e, tipo, montoDefault) {
+            e.preventDefault();
+            datosConsumoActual = { tipo, montoDefault };
+            document.getElementById('tituloConsumo').innerText = tipo;
+            document.getElementById('montoConsumo').value = montoDefault;
+            document.getElementById('descConsumo').value = '';
+            document.getElementById('modalConsumo').classList.remove('hidden');
+        }
+
+        function cerrarModalConsumo() { document.getElementById('modalConsumo').classList.add('hidden'); }
+
+        async function confirmarConsumo() {
+            const idReserva = document.getElementById('selectReservaConsumo').value;
+            const desc = document.getElementById('descConsumo').value;
+            const monto = parseFloat(document.getElementById('montoConsumo').value);
+            if (!idReserva || !desc || isNaN(monto) || monto <= 0) { alert('Datos inválidos'); return; }
+            try {
+                const response = await fetch('/api/consumos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id_reserva: parseInt(idReserva), tipo: datosConsumoActual.tipo, descripcion: desc, monto: monto })
+                });
+                if (response.ok) {
+                    alert('Consumo agregado');
+                    cerrarModalConsumo();
+                    cargarHistorialConsumos(idReserva);
+                } else {
+                    const data = await response.json();
+                    alert(data.mensaje || 'Error');
+                }
+            } catch (error) { alert('Error'); }
+        }
+
+        function cerrarSesion() {
+            if (confirm('¿Cerrar sesión?')) {
+                localStorage.removeItem('cliente');
+                window.location.href = '/cliente/login';
+            }
+        }
+    </script>
+</body>
+</html>
