@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Hotel - Sistema de Gestión</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0B1120; color: #94A3B8; font-family: 'Inter', sans-serif; }
+        .bg-panel { background-color: #111827; }
+        .border-panel { border-color: #1F2937; }
+        .text-gold { color: #F59E0B; }
+        .bg-gold { background-color: #F59E0B; }
+        .hover-card:hover { transform: translateY(-2px); transition: all 0.2s ease; border-color: #374151; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.5; cursor: pointer; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="w-64 bg-panel border-r border-panel flex flex-col justify-between">
+        <div>
+            <div class="p-6 flex items-center gap-3">
+                <div class="w-8 h-8 rounded bg-gold flex items-center justify-center text-black">
+                    <i class="fa-solid fa-hotel"></i>
+                </div>
+                <div>
+                    <h1 class="text-white font-bold text-sm">Grand Hotel</h1>
+                    <p class="text-xs text-gray-500">Sistema de Gestión</p>
+                </div>
+            </div>
+            <nav class="px-4 mt-6 space-y-1">
+                <p class="text-xs font-bold text-gray-500 mb-2 uppercase tracking-wider">Principal</p>
+                <a href="#" id="nav-dashboard" onclick="showSection('dashboard')" class="nav-item flex items-center gap-3 px-4 py-2 rounded-lg transition-colors">
+                    <i class="fa-solid fa-chart-pie w-5"></i> Dashboard
+                </a>
+                <p class="text-xs font-bold text-gray-500 mt-6 mb-2 uppercase tracking-wider">Operaciones</p>
+                <a href="#" id="nav-reservaciones" onclick="showSection('reservaciones')" class="nav-item flex items-center gap-3 px-4 py-2 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                    <i class="fa-solid fa-calendar-check w-5"></i> Reservaciones
+                </a>
+            </nav>
+        </div>
+        <div class="p-4 border-t border-panel flex flex-col gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-white text-xs" id="user-initial">A</div>
+                <div>
+                    <p class="text-white text-sm" id="user-name">Admin</p>
+                    <p class="text-xs text-gray-500" id="user-role">Gerente</p>
+                </div>
+            </div>
+            <button onclick="cerrarSesion()" class="text-left text-red-400 hover:text-red-600 text-sm font-medium transition-colors">
+                <i class="fa-solid fa-right-from-bracket mr-2"></i>Cerrar Sesión
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-8">
+        
+        <section id="sec-dashboard">
+            <header class="flex justify-between items-center mb-8">
+                <div>
+                    <h2 class="text-2xl text-white font-bold">Resumen Operativo</h2>
+                    <p class="text-sm">Métricas en tiempo real</p>
+                </div>
+                <button onclick="abrirModal()" class="bg-gold text-black px-4 py-2 rounded-lg font-semibold hover:bg-yellow-400 transition-colors text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Nueva Reserva
+                </button>
+            </header>
+
+            <div class="grid grid-cols-3 gap-6 mb-8">
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 mb-1 uppercase">Habitaciones Totales</p>
+                    <h3 class="text-3xl text-white font-bold" id="dash-total">0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 mb-1 uppercase text-green-400">Disponibles</p>
+                    <h3 class="text-3xl text-white font-bold" id="dash-disp">0</h3>
+                </div>
+                <div class="bg-panel border border-panel p-5 rounded-xl hover-card">
+                    <p class="text-xs text-gray-400 mb-1 uppercase text-red-400">Ocupadas</p>
+                    <h3 class="text-3xl text-white font-bold" id="dash-ocup">0</h3>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-reservaciones" class="hidden">
+            <div class="bg-panel border border-panel rounded-xl overflow-hidden">
+                <div class="p-6 border-b border-panel"><h3 class="text-white font-bold">Reservas Activas</h3></div>
+                <table class="w-full text-left">
+                    <thead class="bg-slate-800 text-xs text-gray-400 uppercase">
+                        <tr>
+                            <th class="px-6 py-3">Huésped</th>
+                            <th class="px-6 py-3">Habitación</th>
+                            <th class="px-6 py-3">Entrada</th>
+                            <th class="px-6 py-3 text-center">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-reservas-body" class="text-sm text-gray-300">
+                        </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="modal-reserva" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-50">
+        <div class="bg-panel border border-panel rounded-xl w-full max-w-md p-6">
+            <h3 class="text-white font-bold text-lg mb-4">Nueva Reserva</h3>
+            <form id="form-reserva" onsubmit="guardarReserva(event)" class="space-y-4">
+                <input type="number" id="in-cliente" placeholder="ID Cliente" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <input type="number" id="in-hab" placeholder="ID Habitación" required class="w-full bg-slate-800 border border-panel rounded p-2 text-white">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="date" id="in-inicio" required class="bg-slate-800 border border-panel rounded p-2 text-white">
+                    <input type="date" id="in-fin" required class="bg-slate-800 border border-panel rounded p-2 text-white">
+                </div>
+                <div class="flex justify-end gap-2 pt-4">
+                    <button type="button" onclick="cerrarModal()" class="text-gray-400 px-4 py-2">Cancelar</button>
+                    <button type="submit" class="bg-gold text-black px-4 py-2 rounded font-bold">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:5000/api";
+        const usuarioSesion = JSON.parse(localStorage.getItem('usuario'));
+
+        if (!usuarioSesion) {
+            window.location.href = '/login';
+        } else {
+            document.getElementById('user-name').innerText = usuarioSesion.nombre;
+            document.getElementById('user-role').innerText = usuarioSesion.rol;
+            document.getElementById('user-initial').innerText = usuarioSesion.nombre.charAt(0);
+        }
+
+        function showSection(sectionId) {
+            document.getElementById('sec-dashboard').classList.add('hidden');
+            document.getElementById('sec-reservaciones').classList.add('hidden');
+            document.getElementById('sec-' + sectionId).classList.remove('hidden');
+
+            const items = document.querySelectorAll('.nav-item');
+            items.forEach(item => {
+                item.classList.remove('text-gold', 'bg-slate-800', 'border-l-2', 'border-gold');
+                item.classList.add('text-gray-400');
+            });
+
+            const activeItem = document.getElementById('nav-' + sectionId);
+            activeItem.classList.add('text-gold', 'bg-slate-800', 'border-l-2', 'border-gold');
+            activeItem.classList.remove('text-gray-400');
+        }
+
+        showSection('dashboard');
+
+        async function cargarDatos() {
+            // Cargar métricas
+            try {
+                const resDash = await fetch(`${API_URL}/dashboard`);
+                const jsonDash = await resDash.json();
+                if(jsonDash.status === 'success') {
+                    document.getElementById('dash-total').innerText = jsonDash.data.habitaciones.total;
+                    document.getElementById('dash-disp').innerText = jsonDash.data.habitaciones.Disponible;
+                    document.getElementById('dash-ocup').innerText = jsonDash.data.habitaciones.Ocupada;
+                }
+            } catch (e) { console.error("Error en métricas:", e); }
+
+            // Cargar tabla de reservas
+            try {
+                const resRes = await fetch(`${API_URL}/reservas/activas`);
+                const jsonRes = await resRes.json();
+                
+                if(jsonRes.status === 'success') {
+                    const tbody = document.getElementById('tabla-reservas-body');
+                    tbody.innerHTML = ''; 
+                    
+                    jsonRes.data.forEach(reserva => {
+                        const fechaLimpia = new Date(reserva.fecha_inicio).toLocaleDateString('es-MX');
+
+                        tbody.innerHTML += `
+                            <tr class="border-b border-slate-800">
+                                <td class="p-6 text-slate-300 font-medium">${reserva.nombre}</td>
+                                <td class="p-6 text-gold font-bold">Hab. ${reserva.habitacion}</td>
+                                <td class="p-6 text-slate-400">${fechaLimpia}</td>
+                                <td class="p-6 text-center">
+                                    <span class="bg-green-900/30 text-green-400 px-3 py-1 rounded-full text-xs border border-green-900">
+                                        Activa
+                                    </span>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (error) { console.error("Error cargando reservas:", error); }
+        }
+
+        // 4. Acciones de Reservas
+        async function guardarReserva(e) {
+            e.preventDefault();
+            const data = {
+                id_cliente: document.getElementById('in-cliente').value,
+                id_habitacion: document.getElementById('in-hab').value,
+                fecha_inicio: document.getElementById('in-inicio').value,
+                fecha_fin: document.getElementById('in-fin').value
+            };
+            const res = await fetch(`${API_URL}/reservas`, {
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            if(res.ok) { 
+                cerrarModal(); 
+                cargarDatos(); 
+            }
+        }
+
+        function abrirModal() { document.getElementById('modal-reserva').classList.remove('hidden'); }
+        function cerrarModal() { document.getElementById('modal-reserva').classList.add('hidden'); }
+        
+        function cerrarSesion() {
+            localStorage.removeItem('usuario');
+            window.location.href = '/login';
+        }
+
+        // Ejecución inicial
+        cargarDatos();
+    </script>
+</body>
+</html>

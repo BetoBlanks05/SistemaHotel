@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: hotel_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: 'hotel'
+      MYSQL_ROOT_PASSWORD: '200999'
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./db_init/:/docker-entrypoint-initdb.d/
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p200999"]
+      timeout: 5s
+      retries: 10
+      interval: 5s
+
+  web:
+    build: .
+    container_name: hotel_flask
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DB_HOST=db
+      - DB_NAME=hotel
+      - DB_USER=root
+      - DB_PASS=200999
+    volumes:
+      - .:/app
