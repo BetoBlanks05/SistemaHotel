@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Hotel - Mi Cuenta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #09090b; font-family: 'Outfit', sans-serif; }
+        .bg-panel { background-color: #18181b; }
+        .border-panel { border-color: #27272a; }
+        .text-gold { color: #f59e0b; }
+        .bg-gold { background-color: #f59e0b; }
+        .hidden { display: none !important; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.5; cursor: pointer; }
+
+        /* Animations */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideOutRight { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.5s ease-out forwards; }
+        .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .modal-overlay { backdrop-filter: blur(4px); }
+
+        .btn-gold { transition: all 0.2s; box-shadow: 0 0 0 rgba(245,158,11,0); }
+        .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(245,158,11,0.4); }
+        .btn-gold:active { transform: translateY(1px); }
+
+        tbody tr { transition: background-color 0.2s ease; }
+        tbody tr:hover { background-color: rgba(245, 158, 11, 0.05) !important; }
+
+        /* Toast Styles */
+        .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999; display: flex; flex-direction: column; gap: 0.75rem; }
+        .toast { padding: 1rem 1.25rem; border-radius: 0.5rem; color: #fff; font-weight: 500; font-size: 0.875rem; display: flex; items-center: center; gap: 0.75rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); animation: slideInRight 0.3s ease-out forwards; border-left: 4px solid; }
+        .toast.success { background-color: #18181b; border-color: #10b981; }
+        .toast.error { background-color: #18181b; border-color: #ef4444; }
+        .toast.info { background-color: #18181b; border-color: #3b82f6; }
+        .toast.hiding { animation: slideOutRight 0.3s ease-in forwards; }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden text-gray-300">
+
+    <header class="h-16 bg-panel border-b border-panel flex items-center justify-between px-8">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded bg-gold flex items-center justify-center text-black">
+                <i class="fa-solid fa-hotel"></i>
+            </div>
+            <h1 class="text-white font-bold text-lg">Mis Reservas</h1>
+        </div>
+        <div class="flex items-center space-x-6">
+            <span class="text-sm font-medium" id="nombre-cliente">Cargando...</span>
+            <button onclick="cerrarSesion()" class="text-gray-500 hover:text-red-400 transition-colors text-sm font-medium">
+                <i class="fa-solid fa-right-from-bracket mr-2"></i> Salir
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-8 max-w-7xl mx-auto w-full space-y-8">
+        
+        <div class="flex justify-between items-center bg-panel p-6 rounded-xl border border-panel shadow-lg">
+            <div>
+                <h2 class="text-xl font-bold text-white">Bienvenido a Grand Hotel</h2>
+                <p class="text-sm text-gray-500 mt-1">Gestione sus estancias y consulte el historial de sus visitas.</p>
+            </div>
+            <button onclick="abrirModalReserva()" class="bg-gold hover:bg-amber-400 hover:-translate-y-1 hover:shadow-lg hover:shadow-gold/20 text-black px-6 py-3 rounded-lg font-bold text-sm shadow-lg transition-all duration-300 flex items-center space-x-2">
+                <i class="fa-solid fa-calendar-plus"></i><span>Reservar Habitación</span>
+            </button>
+        </div>
+
+        <div class="bg-panel rounded-xl border border-panel overflow-hidden shadow-lg">
+            <div class="p-4 border-b border-panel bg-slate-900/50">
+                <h3 class="font-semibold text-white">Historial de Estancias</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-panel text-xs font-semibold uppercase text-gray-400">
+                            <th class="p-4">Folio</th>
+                            <th class="p-4">Habitación</th>
+                            <th class="p-4">Check-in</th>
+                            <th class="p-4">Check-out</th>
+                            <th class="p-4">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-mis-reservas" class="text-sm divide-y divide-panel">
+                        <tr><td colspan="5" class="p-8 text-center text-gray-500">Cargando información...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div id="modal-reserva" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-panel border border-panel rounded-xl w-full max-w-md overflow-hidden shadow-2xl animate-pop-in">
+            <div class="p-6 border-b border-panel flex justify-between items-center">
+                <h3 class="text-white font-bold text-lg">Programar Nueva Estancia</h3>
+                <button onclick="cerrarModalReserva()" class="text-gray-500 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="form-reserva" onsubmit="procesarReserva(event)" class="p-6 space-y-5">
+                
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 uppercase mb-2">Categoría de Habitación</label>
+                    <div class="flex space-x-2 mb-3">
+                        <button type="button" id="tab-sencilla" onclick="seleccionarCategoria('Sencilla')" class="flex-1 py-2 text-xs font-bold rounded-lg border border-panel bg-slate-800 text-gray-400 hover:text-white transition-colors">Sencilla</button>
+                        <button type="button" id="tab-doble" onclick="seleccionarCategoria('Doble')" class="flex-1 py-2 text-xs font-bold rounded-lg border border-panel bg-slate-800 text-gray-400 hover:text-white transition-colors">Doble</button>
+                        <button type="button" id="tab-suite" onclick="seleccionarCategoria('Suite')" class="flex-1 py-2 text-xs font-bold rounded-lg border border-panel bg-slate-800 text-gray-400 hover:text-white transition-colors">Suite</button>
+                    </div>
+                    
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs font-semibold text-gray-400 uppercase">Seleccione Habitación</label>
+                        <span id="precio-categoria" class="text-xs text-gold font-bold"></span>
+                    </div>
+                    <div id="grid-habitaciones" class="grid grid-cols-4 gap-2 max-h-36 overflow-y-auto p-2 bg-slate-950 rounded-lg border border-panel">
+                        <!-- Botones de habitaciones inyectados dinámicamente -->
+                    </div>
+                    <input type="hidden" id="input-habitacion" required>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Llegada</label>
+                        <input type="datetime-local" id="input-inicio" required class="w-full bg-slate-900 border border-panel rounded-lg p-3 text-sm text-white focus:outline-none focus:border-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase mb-1">Salida</label>
+                        <input type="datetime-local" id="input-fin" required class="w-full bg-slate-900 border border-panel rounded-lg p-3 text-sm text-white focus:outline-none focus:border-gold">
+                    </div>
+                </div>
+                <p class="text-xs text-red-400 mt-2"><i class="fa-solid fa-triangle-exclamation"></i> Nota: Exceder el horario de salida generará un cargo extra del 10% del total de la reserva.</p>
+
+                <div class="pt-4 border-t border-panel flex justify-end space-x-3">
+                    <button type="button" onclick="cerrarModalReserva()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg font-medium text-sm">Cancelar</button>
+                    <button type="submit" class="bg-gold hover:bg-amber-400 hover:-translate-y-1 hover:shadow-lg hover:shadow-gold/20 text-black px-4 py-2 rounded-lg font-bold text-sm transition-all duration-300">Confirmar Reserva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMACION GENERICA -->
+    <div id="modal-confirmacion" class="fixed inset-0 bg-black bg-opacity-70 hidden flex items-center justify-center z-[80] modal-overlay">
+        <div class="bg-panel border border-panel rounded-xl w-full max-w-sm p-6 animate-pop-in">
+            <h3 class="text-white font-bold text-lg mb-2" id="confirmacion-titulo"><i class="fa-solid fa-triangle-exclamation text-red-500 mr-2"></i>Confirmar Acción</h3>
+            <p class="text-gray-400 text-sm mb-6" id="confirmacion-mensaje">¿Estás seguro de que deseas realizar esta acción?</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="cerrarModalConfirmacion()" class="text-gray-400 px-4 py-2 hover:text-white transition-colors">Cancelar</button>
+                <button type="button" id="btn-confirmar-accion" class="bg-red-600 text-white px-4 py-2 rounded font-bold hover:bg-red-500 hover:-translate-y-1 transition-all duration-300 shadow-lg shadow-red-600/20">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const clienteSesion = JSON.parse(localStorage.getItem('cliente'));
+        if (!clienteSesion) {
+            window.location.href = '/cliente/login';
+        }
+
+        function cerrarSesion() {
+            localStorage.removeItem('cliente');
+            localStorage.removeItem('usuario');
+            window.location.href = '/cliente/login';
+        }
+
+        // --- SISTEMA DE NOTIFICACIONES (TOASTS) ---
+        function mostrarNotificacion(mensaje, tipo = 'info') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${tipo} cursor-pointer`;
+            toast.onclick = () => toast.remove();
+            
+            let iconClass = 'fa-info-circle';
+            if (tipo === 'success') iconClass = 'fa-check-circle';
+            if (tipo === 'error') iconClass = 'fa-exclamation-circle';
+
+            toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${mensaje}</span>`;
+            
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                if (document.body.contains(toast)) {
+                    toast.classList.add('hiding');
+                    toast.addEventListener('animationend', () => {
+                        toast.remove();
+                    });
+                }
+            }, 3000);
+        }
+
+        document.getElementById('nombre-cliente').innerText = `${clienteSesion.nombre} ${clienteSesion.apellido || ''}`;
+
+        // Handler unificado para Inyectar Token de Cliente
+        async function fetchClienteSeguro(url, options = {}) {
+            if (!options.headers) options.headers = {};
+            options.headers['X-User-Role'] = clienteSesion.rol; // El Auth controller le asigna "Usuario"
+            options.headers['X-User-Id'] = clienteSesion.id_cliente;
+            options.headers['Content-Type'] = 'application/json';
+
+            const res = await fetch(url, options);
+            if (res.status === 401 || res.status === 403) {
+                mostrarNotificacion("Sesión expirada o no autorizada.", "error");
+                cerrarSesion();
+            }
+            return res;
+        }
+
+        async function cargarHistorial() {
+            try {
+                const res = await fetchClienteSeguro(`/api/reservas/historial`);
+                const data = await res.json();
+                
+                const tbody = document.getElementById('tabla-mis-reservas');
+                tbody.innerHTML = '';
+                
+                if (data.status === 'success') {
+                    const reservasPersonales = data.data.filter(r => Number(r.id_cliente) === Number(clienteSesion.id_cliente));
+                    
+                    if (reservasPersonales.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-gray-500">Aún no tiene reservas registradas en el sistema.</td></tr>`;
+                        return;
+                    }
+
+                    reservasPersonales.forEach(r => {
+                        let estadoClass = 'bg-gray-500/10 text-gray-400';
+                        if(r.estado === 'Activa') estadoClass = 'bg-blue-500/10 text-blue-400';
+                        if(r.estado === 'Cancelada') estadoClass = 'bg-red-500/10 text-red-400';
+                        
+                        let btnCancelar = '';
+                        if(r.estado === 'Activa') {
+                            btnCancelar = `<button onclick="cancelarMiReserva(${r.id_reserva})" class="ml-3 bg-red-600/20 text-red-400 px-3 py-1 rounded text-xs font-bold hover:bg-red-600/40 transition-colors" title="Cancelar Reserva"><i class="fa-solid fa-xmark mr-1"></i> Cancelar</button>`;
+                        }
+
+                        let consumosHtml = '';
+                        if(r.consumos && r.consumos.length > 0) {
+                            consumosHtml = `<div class="mt-3 bg-slate-950 p-3 rounded border border-panel text-xs">
+                                <strong class="text-gold block mb-2"><i class="fa-solid fa-utensils mr-1"></i> Desglose de Consumos</strong>
+                                <ul class="space-y-1 text-gray-400">`;
+                            r.consumos.forEach(c => {
+                                consumosHtml += `<li class="flex justify-between"><span>${c.descripcion}</span> <span>$${Number(c.monto).toFixed(2)}</span></li>`;
+                            });
+                            consumosHtml += `</ul>
+                                <div class="mt-2 pt-2 border-t border-panel flex justify-between font-bold text-gray-300">
+                                    <span>Total Consumos</span><span>$${Number(r.total_consumos).toFixed(2)}</span>
+                                </div>
+                            </div>`;
+                        } else {
+                            consumosHtml = `<div class="mt-3 text-xs text-gray-500 italic">No hay consumos registrados.</div>`;
+                        }
+
+                        tbody.innerHTML += `
+                            <tr class="border-b border-panel hover:bg-slate-900/40">
+                                <td class="p-4 align-top pt-5">
+                                    <div class="text-white font-bold">#${r.id_reserva}</div>
+                                    <div class="mt-2 text-xs font-bold text-gray-400">TOTAL: <span class="text-white">$${Number(r.monto_total || 0).toFixed(2)}</span></div>
+                                </td>
+                                <td class="p-4 align-top pt-5">
+                                    <div class="font-medium text-white">Habitación ${r.habitacion || '-'}</div>
+                                    <div class="text-xs text-gray-500">${r.tipo_habitacion || ''}</div>
+                                    ${consumosHtml}
+                                </td>
+                                <td class="p-4 text-gray-400 align-top pt-5 text-sm">${r.fecha_inicio}</td>
+                                <td class="p-4 text-gray-400 align-top pt-5 text-sm">${r.fecha_fin}</td>
+                                <td class="p-4 align-top pt-5">
+                                    <div class="flex items-center">
+                                        <span class="px-3 py-1 rounded text-[11px] font-bold uppercase ${estadoClass}">${r.estado}</span>
+                                        ${btnCancelar}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (err) { console.error('Fallo de red al obtener historial:', err); }
+        }
+
+        function cancelarMiReserva(idReserva) {
+            mostrarModalConfirmacion(
+                'Cancelar Reserva',
+                '¿Está seguro de que desea cancelar esta reserva?',
+                async () => {
+                    try {
+                        const res = await fetchClienteSeguro(`/api/reservas/${idReserva}/cancelar`, { method: 'PUT' });
+                        const data = await res.json();
+                        if (res.ok) {
+                            mostrarNotificacion(data.mensaje || 'Reserva cancelada correctamente.', 'success');
+                            cargarHistorial();
+                        } else {
+                            mostrarNotificacion(data.mensaje || 'No se pudo cancelar.', 'error');
+                        }
+                    } catch (error) {
+                        console.error(error);
+                        mostrarNotificacion('Error de red al intentar cancelar.', 'error');
+                    }
+                }
+            );
+        }
+
+        let inventarioHabitaciones = [];
+        let categoriaSeleccionada = 'Sencilla';
+
+        async function precargarInventario() {
+            try {
+                const res = await fetchClienteSeguro('/api/habitaciones/disponibles?estado=Disponible');
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    inventarioHabitaciones = data.data;
+                    seleccionarCategoria(categoriaSeleccionada);
+                }
+            } catch (err) { console.error('Error cargando inventario:', err); }
+        }
+
+        function seleccionarCategoria(tipo) {
+            categoriaSeleccionada = tipo;
+            
+            // Actualizar pestañas activas
+            ['Sencilla', 'Doble', 'Suite'].forEach(t => {
+                const tab = document.getElementById(`tab-${t.toLowerCase()}`);
+                if (t === tipo) {
+                    tab.classList.remove('bg-slate-800', 'text-gray-400');
+                    tab.classList.add('bg-gold', 'text-black');
+                } else {
+                    tab.classList.remove('bg-gold', 'text-black');
+                    tab.classList.add('bg-slate-800', 'text-gray-400');
+                }
+            });
+
+            const habsFiltradas = inventarioHabitaciones.filter(h => h.tipo === tipo);
+            const grid = document.getElementById('grid-habitaciones');
+            const precioLabel = document.getElementById('precio-categoria');
+            
+            grid.innerHTML = '';
+            
+            const precioEjemplo = habsFiltradas.length > 0 ? habsFiltradas[0].precio : 0;
+            precioLabel.innerText = precioEjemplo > 0 ? `$${precioEjemplo} / noche` : 'Sin stock';
+
+            if (habsFiltradas.length === 0) {
+                grid.innerHTML = '<div class="col-span-4 text-center py-4 text-gray-500 text-xs">Sin habitaciones disponibles</div>';
+                return;
+            }
+
+            habsFiltradas.forEach(h => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `btn-hab-${h.id_habitacion}`;
+                btn.className = 'py-2 rounded-lg border border-panel bg-slate-800 text-xs font-semibold hover:border-gold hover:text-white transition-all text-center text-gray-300';
+                btn.innerText = `#${h.numero}`;
+                btn.onclick = () => seleccionarHabitacion(h.id_habitacion);
+                grid.appendChild(btn);
+            });
+            
+            document.getElementById('input-habitacion').value = '';
+        }
+
+        function seleccionarHabitacion(id) {
+            // Desmarcar todos
+            const grid = document.getElementById('grid-habitaciones');
+            const botones = grid.getElementsByTagName('button');
+            for (let btn of botones) {
+                btn.classList.remove('bg-gold', 'text-black', 'border-gold');
+                btn.classList.add('bg-slate-800', 'text-gray-300');
+            }
+
+            // Marcar el seleccionado
+            const btnSel = document.getElementById(`btn-hab-${id}`);
+            if (btnSel) {
+                btnSel.classList.remove('bg-slate-800', 'text-gray-300');
+                btnSel.classList.add('bg-gold', 'text-black', 'border-gold');
+            }
+            
+            document.getElementById('input-habitacion').value = id;
+        }
+
+        async function procesarReserva(e) {
+            e.preventDefault();
+            const id_habitacion = document.getElementById('input-habitacion').value;
+            if (!id_habitacion) {
+                mostrarNotificacion('Por favor, seleccione una habitación del listado antes de confirmar.', 'error');
+                return;
+            }
+
+            const payload = {
+                id_cliente: clienteSesion.id_cliente,
+                id_habitacion: id_habitacion,
+                fecha_inicio: document.getElementById('input-inicio').value,
+                fecha_fin: document.getElementById('input-fin').value
+            };
+
+            try {
+                const res = await fetchClienteSeguro('/api/reservas', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    mostrarNotificacion('Reserva asentada con éxito.', 'success');
+                    cerrarModalReserva();
+                    document.getElementById('form-reserva').reset();
+                    // Limpiar selección de habitación
+                    document.getElementById('input-habitacion').value = '';
+                    cargarHistorial();
+                } else {
+                    mostrarNotificacion(data.mensaje || 'Error en la validación de la reserva.', 'error');
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        function abrirModalReserva() { 
+            precargarInventario(); 
+            document.getElementById('modal-reserva').classList.remove('hidden'); 
+        }
+        function cerrarModalReserva() { document.getElementById('modal-reserva').classList.add('hidden'); }
+
+        let callbackConfirmacion = null;
+        function mostrarModalConfirmacion(titulo, mensaje, callback) {
+            document.getElementById('confirmacion-titulo').innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-500 mr-2"></i>${titulo}`;
+            document.getElementById('confirmacion-mensaje').innerText = mensaje;
+            callbackConfirmacion = callback;
+            document.getElementById('modal-confirmacion').classList.remove('hidden');
+        }
+        function cerrarModalConfirmacion() {
+            document.getElementById('modal-confirmacion').classList.add('hidden');
+            callbackConfirmacion = null;
+        }
+        document.getElementById('btn-confirmar-accion').addEventListener('click', () => {
+            if (callbackConfirmacion) callbackConfirmacion();
+            cerrarModalConfirmacion();
+        });
+
+
+        // Inicialización
+        window.addEventListener('DOMContentLoaded', cargarHistorial);
+    </script>
+</body>
+</html>

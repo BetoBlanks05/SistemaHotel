@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reporte #{{ factura.id_factura }}</title>
+    <style>
+        body { font-family: Helvetica, sans-serif; font-size: 12px; color: #333; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #f59e0b; padding-bottom: 10px; }
+        .title { font-size: 24px; font-weight: bold; color: #18181b; }
+        .details { margin-bottom: 30px; width: 100%; border-collapse: collapse; }
+        .details td { padding: 5px; }
+        .details td strong { color: #18181b; }
+        .items { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+        .items th { background-color: #f59e0b; color: white; padding: 10px; text-align: left; }
+        .items td { padding: 10px; border-bottom: 1px solid #ddd; }
+        .total { text-align: right; font-size: 18px; font-weight: bold; margin-top: 20px; color: #18181b; }
+        .footer { text-align: center; margin-top: 50px; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 10px; }
+        .text-right { text-align: right; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">GRAND HOTEL</div>
+    </div>
+
+    <table class="details">
+        <tr>
+            <td><strong>Huésped:</strong> {{ factura.huesped or 'No especificado' }}</td>
+            <td class="text-right"><strong>Fecha de descarga:</strong> {{ fecha_actual }}</td>
+        </tr>
+        <tr>
+            <td><strong>Habitación:</strong> {{ factura.tipo_habitacion or 'No especificada' }}</td>
+            <td class="text-right"><strong>Hospedaje:</strong> {{ factura.fecha_inicio.strftime('%d/%m/%Y') if factura.fecha_inicio else 'N/A' }} al {{ factura.fecha_fin.strftime('%d/%m/%Y') if factura.fecha_fin else 'N/A' }}</td>
+        </tr>
+        {% if factura.descuento_aplicado and factura.descuento_aplicado > 0 %}
+        <tr>
+            <td colspan="2"><strong>Descuento Aplicado (Empresa):</strong> {{ factura.descuento_aplicado }}%</td>
+        </tr>
+        {% endif %}
+    </table>
+
+    <table class="items">
+        <thead>
+            <tr>
+                <th>Descripción</th>
+                <th class="text-right">Monto</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if factura.consumos %}
+                {% for consumo in factura.consumos %}
+                <tr>
+                    <td>{{ consumo.descripcion }}</td>
+                    <td class="text-right">${{ "%.2f"|format(consumo.monto) }}</td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="2" style="text-align: center; color: #999;">No hay consumos registrados.</td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    <div class="total">
+        TOTAL A PAGAR: ${{ "%.2f"|format(factura.monto_total) }}
+    </div>
+
+    <div class="footer">
+        Gracias por su preferencia. Grand Hotel.<br>
+    </div>
+</body>
+</html>
